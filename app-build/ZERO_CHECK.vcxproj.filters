@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\oleg\Pictures\Screenshots\new folder\Deadline planner\app-build\CMakeFiles\a07023bcb133d94e0faa89e6702fe496\generate.stamp.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{98657A83-5EE9-35B6-9728-3A5DB92FB0AF}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

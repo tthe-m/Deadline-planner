@@ -7,11 +7,12 @@
 #include <limits>
 #include <cstdlib>
 #include <ctime>
-#include <locale>
+#include "absl/time/civil_time.h"
+#include <windows.h>
 
 using namespace std;
 
-// перевірка, чи є дата коректною
+// Перевірка, чи є дата коректною
 bool isValidDate(int day, int month, int year) {
     if (year < 1 || month < 1 || month > 12 || day < 1) {
         return false;
@@ -32,7 +33,7 @@ bool isValidDate(int day, int month, int year) {
         date.tm_year == year - 1900;
 }
 
-// розбір рядка формату ДД.ММ.РРРР та перевірка коректності дати
+// Розбір рядка формату ДД.ММ.РРРР та перевірка коректності дати
 bool parseDate(const string& text, int& day, int& month, int& year) {
     char dot1 = '\0', dot2 = '\0';
     stringstream ss(text);
@@ -41,6 +42,7 @@ bool parseDate(const string& text, int& day, int& month, int& year) {
         return false;
     }
 
+    // Перевіряємо роздільники та відсутність зайвих символів у кінці
     if (dot1 != '.' || dot2 != '.' || !(ss >> ws).eof()) {
         return false;
     }
@@ -48,18 +50,27 @@ bool parseDate(const string& text, int& day, int& month, int& year) {
     return isValidDate(day, month, year);
 }
 
-// перетворення дати у числовий ключ РРРРММДД для швидкого пошуку
+// Перетворення дати у числовий ключ РРРРММДД для швидкого пошуку
 int dateKey(const tm& date) {
     return (date.tm_year + 1900) * 10000 + (date.tm_mon + 1) * 100 + date.tm_mday;
 }
 
-// перевірка, чи є день буднім (пн–пт)
-bool isWeekday(const tm& date) {
-    // 0 - неділя, 6 - субота
-    return date.tm_wday != 0 && date.tm_wday != 6;
+// Перевірка, чи припадає дата на суботу або неділю
+bool isWeekend(const tm& date) {
+    const absl::CivilDay civilDay(date.tm_year + 1900,
+        date.tm_mon + 1,
+        date.tm_mday);
+    const absl::Weekday weekday = absl::GetWeekday(civilDay);
+    return weekday == absl::Weekday::saturday ||
+        weekday == absl::Weekday::sunday;
 }
 
-// завантаження святкових днів із файлу
+// Перевірка, чи є день буднім (пн–пт)
+bool isWeekday(const tm& date) {
+    return !isWeekend(date);
+}
+
+// Завантаження святкових днів із файлу
 bool loadHolidays(const string& filename, set<int>& holidays) {
     ifstream file(filename);
     if (!file.is_open()) {
@@ -70,6 +81,7 @@ bool loadHolidays(const string& filename, set<int>& holidays) {
     string line;
 
     while (getline(file, line)) {
+        // Пропускаємо порожні рядки або рядки лише з пробілів
         stringstream check(line);
         string trimmed;
         if (!(check >> trimmed)) {
@@ -95,24 +107,20 @@ bool loadHolidays(const string& filename, set<int>& holidays) {
     return true;
 }
 
-// перевірка, чи є день робочим (будній день і не свято)
+// Перевірка, чи є день робочим (будній день і не свято)
 bool isWorkingDay(const tm& date, const set<int>& holidays) {
     return isWeekday(date) && holidays.find(dateKey(date)) == holidays.end();
 }
 
-// очищення стану та буфера введення після помилки
+// Очищення стану та буфера введення після помилки
 void clearCinBuffer() {
     cin.clear();
     cin.ignore((numeric_limits<streamsize>::max)(), '\n');
 }
 
 int main() {
-    try {
-        locale::global(locale("ukr"));
-    }
-    catch (const exception&) {
-        // ігноруємо, якщо локаль не вдалося застосувати
-    }
+    SetConsoleCP(1251);
+    SetConsoleOutputCP(1251);
 
     set<int> holidays;
     if (!loadHolidays("holidays.txt", holidays)) {
@@ -124,13 +132,13 @@ int main() {
 
     do {
         string inputDate;
-        int workday = 0;
+        int workdays = 0;
 
         cout << "Впишіть дату (ДД.ММ.РРРР): ";
         cin >> inputDate;
 
         cout << "Впишіть кількість робочих днів: ";
-        if (!(cin >> workday)) {
+        if (!(cin >> workdays)) {
             cout << "Помилка: невірна кількість робочих днів." << endl;
             clearCinBuffer();
         }
@@ -148,8 +156,8 @@ int main() {
                 date.tm_isdst = -1;
                 mktime(&date);
 
-                int direction = (workday >= 0) ? 1 : -1;
-                int remaining = abs(workday);
+                int direction = (workdays >= 0) ? 1 : -1;
+                int remaining = abs(workdays);
 
                 while (remaining > 0) {
                     date.tm_mday += direction;

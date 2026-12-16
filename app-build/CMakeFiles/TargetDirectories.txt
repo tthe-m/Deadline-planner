@@ -1,0 +1,3 @@
+C:/Users/oleg/Pictures/Screenshots/new folder/Deadline planner/app-build/CMakeFiles/DeadlinePlanner.dir
+C:/Users/oleg/Pictures/Screenshots/new folder/Deadline planner/app-build/CMakeFiles/ALL_BUILD.dir
+C:/Users/oleg/Pictures/Screenshots/new folder/Deadline planner/app-build/CMakeFiles/ZERO_CHECK.dir

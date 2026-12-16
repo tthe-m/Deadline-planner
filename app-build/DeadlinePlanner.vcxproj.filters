@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\Users\oleg\Pictures\Screenshots\new folder\Deadline planner\Deadline planner.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\oleg\Pictures\Screenshots\new folder\Deadline planner\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{E2510EB7-FF75-38E3-AEED-A252AD3B62DD}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>
