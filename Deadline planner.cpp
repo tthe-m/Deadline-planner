@@ -118,7 +118,9 @@ void clearCinBuffer() {
     cin.ignore((numeric_limits<streamsize>::max)(), '\n');
 }
 
-int main() {
+// Уся робота програми: завантаження свят, введення даних, обчислення та вивід.
+// Повертає код завершення: 0 - успіх, 1 - помилка.
+int process() {
     SetConsoleCP(1251);
     SetConsoleOutputCP(1251);
 
@@ -190,4 +192,8 @@ int main() {
     } while (repeat == 'y' || repeat == 'Y');
 
     return 0;
+}
+
+int main() {
+    return process();
 }
