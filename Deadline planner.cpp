@@ -4,6 +4,7 @@
 #include <fstream>
 #include <set>
 #include <string>
+#include <vector>
 #include <limits>
 #include <cstdlib>
 #include <ctime>
@@ -112,88 +113,152 @@ bool isWorkingDay(const tm& date, const set<int>& holidays) {
     return isWeekday(date) && holidays.find(dateKey(date)) == holidays.end();
 }
 
-// Очищення стану та буфера введення після помилки
-void clearCinBuffer() {
-    cin.clear();
-    cin.ignore((numeric_limits<streamsize>::max)(), '\n');
+// Обчислення результату за датою та кількістю робочих днів (обидва значення - текст).
+// Повертає дату ДД.ММ.РРРР або "ПОМИЛКА", якщо дані некоректні.
+string calculate(const string& dateText, const string& daysText, const set<int>& holidays) {
+    const string error = "ПОМИЛКА";
+    const int maxWorkdays = 100000; // захист від надто довгих обчислень
+
+    int day = 0, month = 0, year = 0;
+    if (!parseDate(dateText, day, month, year)) {
+        return error;
+    }
+
+    // Кількість днів має бути цілим числом без зайвих символів (наприклад, "0,33" - помилка)
+    stringstream ss(daysText);
+    int workdays = 0;
+    if (!(ss >> workdays) || !(ss >> ws).eof() ||
+        workdays > maxWorkdays || workdays < -maxWorkdays) {
+        return error;
+    }
+
+    tm date = {};
+    date.tm_mday = day;
+    date.tm_mon = month - 1;
+    date.tm_year = year - 1900;
+    date.tm_isdst = -1;
+    mktime(&date);
+
+    int direction = (workdays >= 0) ? 1 : -1;
+    int remaining = abs(workdays);
+
+    while (remaining > 0) {
+        date.tm_mday += direction;
+        date.tm_isdst = -1;
+        if (mktime(&date) == -1) {
+            return error; // вихід за межі дат, які підтримує система
+        }
+
+        if (isWorkingDay(date, holidays)) {
+            remaining--;
+        }
+    }
+
+    stringstream result;
+    result << setfill('0') << setw(2) << date.tm_mday << "."
+        << setw(2) << (date.tm_mon + 1) << "."
+        << setw(4) << (date.tm_year + 1900);
+    return result.str();
 }
 
-// Уся робота програми: завантаження свят, введення даних, обчислення та вивід.
-// Повертає код завершення: 0 - успіх, 1 - помилка.
-int process() {
-    SetConsoleCP(1251);
-    SetConsoleOutputCP(1251);
+// Обробка одного рядка "ДД.ММ.РРРР N" (використовується тестами)
+string process(const string& input) {
+    set<int> holidays;
+    stringstream ss(input);
+    string dateText, daysText, extra;
 
+    if (!loadHolidays("holidays.txt", holidays) ||
+        !(ss >> dateText >> daysText) || (ss >> extra)) {
+        return "ПОМИЛКА";
+    }
+
+    return calculate(dateText, daysText, holidays);
+}
+
+// Звичайна робота програми. Повертає код завершення: 0 - успіх, 1 - помилка.
+int process() {
     set<int> holidays;
     if (!loadHolidays("holidays.txt", holidays)) {
         cout << "Помилка: не вдається відкрити holidays.txt" << endl;
         return 1;
     }
 
-    char repeat = 'n';
+    string repeat;
 
     do {
-        string inputDate;
-        int workdays = 0;
+        string inputDate, inputDays;
 
         cout << "Впишіть дату (ДД.ММ.РРРР): ";
-        cin >> inputDate;
+        if (!getline(cin, inputDate)) {
+            return 0;
+        }
 
         cout << "Впишіть кількість робочих днів: ";
-        if (!(cin >> workdays)) {
-            cout << "Помилка: невірна кількість робочих днів." << endl;
-            clearCinBuffer();
+        if (!getline(cin, inputDays)) {
+            return 0;
+        }
+
+        const string result = calculate(inputDate, inputDays, holidays);
+        if (result == "ПОМИЛКА") {
+            cout << "Помилка: некоректна дата або кількість робочих днів." << endl;
         }
         else {
-            int day = 0, month = 0, year = 0;
-
-            if (!parseDate(inputDate, day, month, year)) {
-                cout << "Помилка: некоректний формат або неіснуюча дата." << endl;
-            }
-            else {
-                tm date = {};
-                date.tm_mday = day;
-                date.tm_mon = month - 1;
-                date.tm_year = year - 1900;
-                date.tm_isdst = -1;
-                mktime(&date);
-
-                int direction = (workdays >= 0) ? 1 : -1;
-                int remaining = abs(workdays);
-
-                while (remaining > 0) {
-                    date.tm_mday += direction;
-                    date.tm_isdst = -1;
-                    mktime(&date);
-
-                    if (isWorkingDay(date, holidays)) {
-                        remaining--;
-                    }
-                }
-
-                cout << "Результат: "
-                    << setfill('0') << setw(2) << date.tm_mday << "."
-                    << setw(2) << (date.tm_mon + 1) << "."
-                    << setw(4) << (date.tm_year + 1900)
-                    << endl;
-            }
+            cout << "Результат: " << result << endl;
         }
 
-        do {
+        while (true) {
             cout << "Повторити програму? (y/n): ";
-            cin >> repeat;
-            clearCinBuffer();
-
-            if (repeat != 'y' && repeat != 'Y' && repeat != 'n' && repeat != 'N') {
-                cout << "Помилка: впишіть y або n." << endl;
+            if (!getline(cin, repeat)) {
+                return 0;
             }
-        } while (repeat != 'y' && repeat != 'Y' && repeat != 'n' && repeat != 'N');
-
-    } while (repeat == 'y' || repeat == 'Y');
+            if (repeat == "y" || repeat == "Y" || repeat == "n" || repeat == "N") {
+                break;
+            }
+            cout << "Помилка: впишіть y або n." << endl;
+        }
+    } while (repeat == "y" || repeat == "Y");
 
     return 0;
 }
 
-int main() {
+struct TestCase
+{
+    std::string input; // що подаємо на вхід
+    std::string expected; // що очікуємо на виході
+};
+
+int runTests()
+{
+    std::vector<TestCase> cases = {
+    { "10.10.2026 0", "10.10.2026" },
+    { "12.10.2026 10", "26.10.2026" },
+    { "10.10.2026 -10", "28.09.2026" },
+    { "", "ПОМИЛКА" },
+    { "10.10.2026 0,33", "ПОМИЛКА" },
+    { "10102026 10", "ПОМИЛКА" }
+    };
+    int passed = 0;
+    for (const TestCase& c : cases)
+    {
+        std::string actual = process(c.input);
+        bool ok = (actual == c.expected);
+        if (ok) passed++;
+        std::cout << (ok ? "ЗБІГ " : "ПОМИЛКА ")
+            << "вхід «" << c.input
+            << "» очікується «" << c.expected
+            << "» фактично «" << actual << "»" << std::endl;
+    }
+    std::cout << "Пройшло " << passed << " з " << cases.size()
+        << std::endl;
+    return static_cast<int>(cases.size()) - passed;
+}
+
+int main(int argc, char* argv[])
+{
+    SetConsoleCP(1251);
+    SetConsoleOutputCP(1251);
+    if (argc > 1 && std::string(argv[1]) == "--test")
+        return runTests();
+    // звичайна робота програми
     return process();
 }
