@@ -3,6 +3,8 @@
 #include <sstream>
 #include <fstream>
 #include <set>
+#include <cmath>
+#include <locale>
 #include <string>
 #include <vector>
 #include <limits>
@@ -124,13 +126,34 @@ string calculate(const string& dateText, const string& daysText, const set<int>&
         return error;
     }
 
-    // Кількість днів має бути цілим числом без зайвих символів (наприклад, "0,33" - помилка)
-    stringstream ss(daysText);
-    int workdays = 0;
-    if (!(ss >> workdays) || !(ss >> ws).eof() ||
-        workdays > maxWorkdays || workdays < -maxWorkdays) {
+    // Нормалізуємо кому на крапку для незалежного від локалі розбору дробових чисел
+    string normalizedDays = daysText;
+    size_t commaCount = 0;
+    for (char& ch : normalizedDays) {
+        if (ch == ',') {
+            commaCount++;
+            ch = '.';
+        }
+    }
+    if (commaCount > 1 || normalizedDays.find('.') != normalizedDays.rfind('.')) {
         return error;
     }
+
+    stringstream ss(normalizedDays);
+    ss.imbue(locale::classic());
+    double rawWorkdays = 0.0;
+    if (!(ss >> rawWorkdays) || !(ss >> ws).eof() || !isfinite(rawWorkdays)) {
+        return error;
+    }
+
+    const double rounded = round(rawWorkdays);
+    if (!isfinite(rounded) ||
+        rounded > static_cast<double>(maxWorkdays) ||
+        rounded < static_cast<double>(-maxWorkdays)) {
+        return error;
+    }
+
+    const int workdays = static_cast<int>(llround(rawWorkdays));
 
     tm date = {};
     date.tm_mday = day;
